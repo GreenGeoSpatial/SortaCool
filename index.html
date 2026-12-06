@@ -46,9 +46,11 @@ button{font:inherit;cursor:pointer}
 *::-webkit-scrollbar-thumb:active{background:var(--hot)}
 *::-webkit-scrollbar-corner{background:transparent}
 @supports (-moz-appearance:none){*{scrollbar-width:auto;scrollbar-color:var(--sun) #16133a}}
-.bin{flex:0 0 280px;background:var(--bin);border:3px solid var(--binline);border-radius:14px;display:flex;flex-direction:column;max-height:70vh;transition:border-color .15s,background .15s}
+.bin{position:relative;flex:0 0 280px;background:var(--bin);border:3px solid var(--binline);border-radius:14px;display:flex;flex-direction:column;max-height:70vh;transition:border-color .15s,background .15s}
 .bin:not(.unsorted) .bin-h{cursor:grab;touch-action:none}
 .bin.placeholder{opacity:.35}
+.bin-h{user-select:none;-webkit-user-select:none}
+body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
 .bin.ghost{margin:0;transform:scale(1.02) rotate(2deg);max-height:60vh;overflow:hidden}
 .bin.over{border-color:var(--sun);background:#38339a}
 .bin.unsorted{border-style:dashed;width:100%;max-height:38vh;margin-bottom:1rem}
@@ -80,6 +82,14 @@ button{font:inherit;cursor:pointer}
 .edit:hover{opacity:1;background:#0001}
 dialog{border:3px solid var(--ink);border-radius:14px;padding:1.2rem;background:var(--paper);color:var(--ink);width:min(26rem,92vw);box-shadow:8px 8px 0 var(--ink)}
 dialog::backdrop{background:#0008}
+#cardForm{position:relative}
+.pop{position:absolute;z-index:60;max-width:260px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);padding:.5rem .6rem;font-size:.85rem;animation:plop .3s cubic-bezier(.3,2,.5,1)}
+#cardForm .pop{max-width:none}
+.bin .pop{max-width:none}
+.pop p{margin:0 0 .45rem;line-height:1.3;overflow-wrap:anywhere}
+.pop .row{margin-top:0;justify-content:flex-end}
+.pop .btn{padding:.2rem .65rem;font-size:.8rem;box-shadow:2px 2px 0 var(--ink)}
+.btn.danger{background:var(--hot);color:#fff}
 dialog h3{margin:0 0 .8rem}
 label{display:block;font-weight:700;font-size:.9rem;margin-top:.6rem}
 input,textarea{width:100%;font:inherit;padding:.4rem .5rem;border:2px solid var(--ink);border-radius:6px;background:#fff;margin-top:.2rem}
@@ -220,13 +230,26 @@ function render(plopId){
   save();
 }
 
+/* small inline confirmation inside the item being changed */
+function pop(host,css,msg,label,onYes){
+  document.querySelectorAll('.pop').forEach(p=>p.remove());
+  const keep=h('button',{class:'btn plain',type:'button'},'Keep');
+  const el=h('div',{class:'pop',role:'alertdialog','aria-label':msg},h('p',null,msg),
+    h('div',{class:'row'},keep,h('button',{class:'btn danger',type:'button',onclick:()=>{el.remove();onYes()}},label)));
+  keep.addEventListener('click',()=>el.remove());
+  el.style.cssText=css;host.append(el);keep.focus();
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop'))document.querySelectorAll('.pop').forEach(p=>p.remove())},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const p=document.querySelector('.pop');if(p){p.remove();e.stopPropagation()}}},true);
+
 function moveGroup(i,d){const j=i+d;if(j<0||j>=S.groups.length)return;
   [S.groups[i],S.groups[j]]=[S.groups[j],S.groups[i]];render()}
 function delGroup(id){const g=S.groups.find(x=>x.id===id);
   const n=S.cards.filter(c=>c.bin===id).length;
-  if(!confirm('Delete group "'+g.title+'"?'+(n?' Its '+n+' card(s) will move back to Unsorted.':'')))return;
-  S.cards.forEach(c=>{if(c.bin===id)c.bin='unsorted'});
-  S.groups=S.groups.filter(x=>x.id!==id);render()}
+  const bin=board.querySelector('.bin[data-bin="'+CSS.escape(id)+'"]');
+  pop(bin,'top:6px;left:6px;right:6px','Delete "'+g.title+'"?'+(n?' Its '+n+' card'+(n>1?'s':'')+' will return to Unsorted.':''),'Delete group',()=>{
+    S.cards.forEach(c=>{if(c.bin===id)c.bin='unsorted'});
+    S.groups=S.groups.filter(x=>x.id!==id);render()});}
 
 /* ---- dialogs ---- */
 let editCard=null, editGroup=null;
@@ -251,8 +274,8 @@ cardForm.addEventListener('submit',e=>{
   cardDlg.close();
 });
 $('#delCard').addEventListener('click',()=>{
-  if(!confirm('Delete this card?'))return;
-  S.cards=S.cards.filter(c=>c.id!==editCard);cardDlg.close();render()});
+  pop(cardForm,'left:0;right:0;bottom:0','Delete this card?','Delete card',()=>{
+    S.cards=S.cards.filter(c=>c.id!==editCard);cardDlg.close();render()})});
 
 function openGroup(id){
   editGroup=id||null;const g=id&&S.groups.find(x=>x.id===id);
@@ -280,8 +303,11 @@ $('#file').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
     const next=sanitize(JSON.parse(await f.text()));
-    if((S.cards.length||S.groups.length)&&!confirm('Importing replaces your current board. Continue?'))return;
-    S=next;render();
+    const apply=()=>{S=next;render()};
+    if(S.cards.length||S.groups.length){
+      const r=$('#import').getBoundingClientRect();
+      pop(document.body,'position:fixed;top:'+(r.bottom+8)+'px;left:'+Math.max(8,Math.min(r.left,window.innerWidth-270))+'px','Importing replaces your current board.','Replace board',apply);
+    }else apply();
   }catch(err){alert(err.message&&err.message.startsWith('This file')?err.message:'That file could not be read as a SORTA export.')}
 });
 
@@ -301,7 +327,7 @@ window.addEventListener('pointermove',e=>{
     drag.ox=drag.x-r.left;drag.oy=drag.y-r.top;
     const g=drag.el.cloneNode(true);g.classList.remove('held','plop');g.classList.add('ghost');
     g.style.width=r.width+'px';document.body.append(g);drag.ghost=g;
-    drag.el.classList.remove('held');drag.el.classList.add('placeholder');drag.on=true;$('#trash').classList.add('armed');
+    drag.el.classList.remove('held');drag.el.classList.add('placeholder');drag.on=true;document.body.classList.add('dragging');getSelection().removeAllRanges();$('#trash').classList.add('armed');
   }
   drag.ghost.style.left=(e.clientX-drag.ox)+'px';drag.ghost.style.top=(e.clientY-drag.oy)+'px';
   const bin=document.elementFromPoint(e.clientX,e.clientY);const b=bin&&(bin.closest('#trash')||bin.closest('.bin'));
@@ -311,7 +337,7 @@ window.addEventListener('pointermove',e=>{
 function endDrag(e,cancel){
   if(!drag)return;const d=drag;drag=null;
   d.el.classList.remove('held');
-  $('#trash').classList.remove('armed');
+  $('#trash').classList.remove('armed');document.body.classList.remove('dragging');
   if(!d.on)return;
   d.ghost.remove();if(d.over)d.over.classList.remove('over');
   justDragged=true;setTimeout(()=>justDragged=false,0);
@@ -340,7 +366,7 @@ window.addEventListener('pointermove',e=>{
     if(Math.hypot(e.clientX-gd.x,e.clientY-gd.y)<5)return;
     const r=gd.bin.getBoundingClientRect();gd.ox=gd.x-r.left;gd.oy=gd.y-r.top;
     const g=gd.bin.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';
-    document.body.append(g);gd.ghost=g;gd.bin.classList.add('placeholder');gd.on=true;
+    document.body.append(g);gd.ghost=g;gd.bin.classList.add('placeholder');gd.on=true;document.body.classList.add('dragging');getSelection().removeAllRanges();
   }
   gd.ghost.style.left=(e.clientX-gd.ox)+'px';gd.ghost.style.top=(e.clientY-gd.oy)+'px';
   const gr=$('#groups');
@@ -352,7 +378,7 @@ window.addEventListener('pointermove',e=>{
   }
 });
 function endGroupDrag(cancel){
-  if(!gd)return;const d=gd;gd=null;if(!d.on)return;
+  if(!gd)return;const d=gd;gd=null;document.body.classList.remove('dragging');if(!d.on)return;
   d.ghost.remove();
   if(!cancel){
     const order=[...$('#groups').querySelectorAll('.bin')].map(b=>b.dataset.bin);
