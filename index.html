@@ -37,6 +37,9 @@ button{font:inherit;cursor:pointer}
 #board{padding:.3rem 1.2rem 2.5rem}
 #groups{display:flex;gap:1rem;align-items:flex-start;overflow-x:auto;padding:.3rem .2rem 1rem}
 .bin{flex:0 0 280px;background:var(--bin);border:3px solid var(--binline);border-radius:14px;display:flex;flex-direction:column;max-height:70vh;transition:border-color .15s,background .15s}
+.bin:not(.unsorted) .bin-h{cursor:grab;touch-action:none}
+.bin.placeholder{opacity:.35}
+.bin.ghost{margin:0;transform:scale(1.02) rotate(2deg);max-height:60vh;overflow:hidden}
 .bin.over{border-color:var(--sun);background:#38339a}
 .bin.unsorted{border-style:dashed;width:100%;max-height:38vh;margin-bottom:1rem}
 .unsorted .list{flex-direction:row;flex-wrap:wrap;align-content:flex-start}
@@ -179,7 +182,7 @@ function cardEl(c){
 
 function binEl(g,i,isU){
   const cards=inBin(g.id), last=S.groups.length-1;
-  const head=h('div',{class:'bin-h'},h('h2',null,g.title),h('span',{class:'n'},String(cards.length)));
+  const head=h('div',{class:'bin-h',title:isU?'':'Drag to reorder this group'},h('h2',null,g.title),h('span',{class:'n'},String(cards.length)));
   if(!isU){
     head.append(
       h('button',{class:'ib',title:'Move left','aria-label':'Move group left',disabled:i===0?'':null,onclick:()=>moveGroup(i,-1)},'◀'),
@@ -312,6 +315,43 @@ window.addEventListener('pointerup',e=>endDrag(e,false));
 window.addEventListener('pointercancel',e=>endDrag(e,true));
 board.addEventListener('click',e=>{if(justDragged){e.preventDefault();e.stopPropagation()}},true);
 board.addEventListener('dragstart',e=>e.preventDefault());
+
+/* ---- reorder groups by dragging the title bar ---- */
+let gd=null;
+board.addEventListener('pointerdown',e=>{
+  const hd=e.target.closest('.bin-h');
+  if(!hd||e.target.closest('button')||(e.button!==undefined&&e.button>0))return;
+  const bin=hd.closest('.bin');if(bin.classList.contains('unsorted'))return;
+  gd={bin,x:e.clientX,y:e.clientY,on:false,ghost:null,ox:0,oy:0};
+});
+window.addEventListener('pointermove',e=>{
+  if(!gd)return;
+  if(!gd.on){
+    if(Math.hypot(e.clientX-gd.x,e.clientY-gd.y)<5)return;
+    const r=gd.bin.getBoundingClientRect();gd.ox=gd.x-r.left;gd.oy=gd.y-r.top;
+    const g=gd.bin.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';
+    document.body.append(g);gd.ghost=g;gd.bin.classList.add('placeholder');gd.on=true;
+  }
+  gd.ghost.style.left=(e.clientX-gd.ox)+'px';gd.ghost.style.top=(e.clientY-gd.oy)+'px';
+  const gr=$('#groups');
+  if(e.clientX<70)gr.scrollLeft-=16;else if(e.clientX>window.innerWidth-70)gr.scrollLeft+=16;
+  const others=[...gr.querySelectorAll('.bin')].filter(b=>b!==gd.bin);
+  const to=others.filter(b=>{const r=b.getBoundingClientRect();return r.left+r.width/2<e.clientX}).length;
+  if(others[to]!==gd.bin.nextElementSibling||(to===others.length&&gd.bin!==gr.lastElementChild)){
+    if(to>=others.length)gr.append(gd.bin);else gr.insertBefore(gd.bin,others[to]);
+  }
+});
+function endGroupDrag(cancel){
+  if(!gd)return;const d=gd;gd=null;if(!d.on)return;
+  d.ghost.remove();
+  if(!cancel){
+    const order=[...$('#groups').querySelectorAll('.bin')].map(b=>b.dataset.bin);
+    S.groups.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  }
+  render();
+}
+window.addEventListener('pointerup',()=>endGroupDrag(false));
+window.addEventListener('pointercancel',()=>endGroupDrag(true));
 
 load();render();
 })();
