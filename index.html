@@ -35,7 +35,17 @@ button{font:inherit;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .count{font-size:.85rem;color:#a9a3e0}
 #board{padding:.3rem 1.2rem 2.5rem}
-#groups{display:flex;gap:1rem;align-items:flex-start;overflow-x:auto;padding:.3rem .2rem 1rem}
+/* flipped so the horizontal scrollbar sits above the groups; each bin is flipped back */
+#groups{display:flex;gap:1rem;align-items:flex-end;overflow-x:auto;padding:1rem .2rem .3rem;transform:scaleY(-1)}
+#groups>.bin{transform:scaleY(-1)}
+/* scrollbars */
+*::-webkit-scrollbar{width:14px;height:14px}
+*::-webkit-scrollbar-track{background:#16133a;border:2px solid var(--binline);border-radius:99px}
+*::-webkit-scrollbar-thumb{background:var(--sun);border:3px solid var(--ink);border-radius:99px}
+*::-webkit-scrollbar-thumb:hover{background:var(--mint)}
+*::-webkit-scrollbar-thumb:active{background:var(--hot)}
+*::-webkit-scrollbar-corner{background:transparent}
+@supports (-moz-appearance:none){*{scrollbar-width:auto;scrollbar-color:var(--sun) #16133a}}
 .bin{flex:0 0 280px;background:var(--bin);border:3px solid var(--binline);border-radius:14px;display:flex;flex-direction:column;max-height:70vh;transition:border-color .15s,background .15s}
 .bin:not(.unsorted) .bin-h{cursor:grab;touch-action:none}
 .bin.placeholder{opacity:.35}
