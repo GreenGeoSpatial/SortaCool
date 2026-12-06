@@ -35,9 +35,12 @@ button{font:inherit;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .count{font-size:.85rem;color:#a9a3e0}
 #board{padding:.3rem 1.2rem 2.5rem}
-/* flipped so the horizontal scrollbar sits above the groups; each bin is flipped back */
-#groups{display:flex;gap:1rem;align-items:flex-end;overflow-x:auto;padding:1rem .2rem .3rem;transform:scaleY(-1)}
-#groups>.bin{transform:scaleY(-1)}
+/* the groups' own scrollbar is hidden; #gscroll is a synced scrollbar placed above them */
+#groups{display:flex;gap:1rem;align-items:flex-start;overflow-x:auto;overflow-y:hidden;padding:.3rem .2rem 1rem;scrollbar-width:none}
+#groups::-webkit-scrollbar{display:none}
+#gscroll{overflow-x:auto;overflow-y:hidden;margin:0 .2rem}
+#gscroll>div{height:1px}
+#gscroll.off{display:none}
 /* scrollbars */
 *::-webkit-scrollbar{width:14px;height:14px}
 *::-webkit-scrollbar-track{background:#16133a;border:2px solid var(--binline);border-radius:99px}
@@ -62,7 +65,7 @@ body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:non
 .bin-h .n{font-size:.8rem;color:#a9a3e0}
 .ib{background:none;border:0;color:#cfcaf5;padding:.1rem .3rem;border-radius:5px;font-size:.95rem}
 .ib:hover{background:#ffffff22}.ib:disabled{opacity:.25;cursor:default}
-.list{padding:.6rem;overflow-y:auto;display:flex;flex-direction:column;gap:.55rem;min-height:70px}
+.list{padding:.6rem;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:.55rem;min-height:70px}
 .empty{color:#8f89d0;font-size:.85rem;text-align:center;padding:.8rem}
 .card{position:relative;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:.55rem 1.5rem .55rem .7rem;box-shadow:3px 3px 0 var(--ink);cursor:grab;user-select:none;touch-action:none;transition:transform .25s cubic-bezier(.3,2.2,.5,1),box-shadow .2s}
 .card:hover{transform:translateY(-1px)}
@@ -220,9 +223,11 @@ function binEl(g,i,isU){
 function render(plopId){
   const old=$('#groups'),sx=old?old.scrollLeft:0;board.textContent='';
   board.append(binEl({id:'unsorted',title:'Unsorted'},-1,true));
-  const gr=h('div',{id:'groups'});board.append(gr);
+  const gs=h('div',{id:'gscroll'},h('div')),gr=h('div',{id:'groups'});board.append(gs,gr);
   S.groups.forEach((g,i)=>gr.append(binEl(g,i,false)));
-  gr.scrollLeft=sx;
+  gr.scrollLeft=sx;syncBar();
+  gs.addEventListener('scroll',()=>{if(gr.scrollLeft!==gs.scrollLeft)gr.scrollLeft=gs.scrollLeft});
+  gr.addEventListener('scroll',()=>{if(gs.scrollLeft!==gr.scrollLeft)gs.scrollLeft=gr.scrollLeft});
   $('#count').textContent=S.cards.length+' / '+MAX_CARDS+' cards · '+S.groups.length+' / '+MAX_GROUPS+' groups';
   $('#addCard').disabled=S.cards.length>=MAX_CARDS;
   $('#addGroup').disabled=S.groups.length>=MAX_GROUPS;
@@ -241,6 +246,11 @@ function pop(host,css,msg,label,onYes){
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop'))document.querySelectorAll('.pop').forEach(p=>p.remove())},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const p=document.querySelector('.pop');if(p){p.remove();e.stopPropagation()}}},true);
+
+function syncBar(){const gr=$('#groups'),gs=$('#gscroll');if(!gr||!gs)return;
+  gs.firstChild.style.width=gr.scrollWidth+'px';
+  gs.classList.toggle('off',gr.scrollWidth<=gr.clientWidth+1);gs.scrollLeft=gr.scrollLeft}
+window.addEventListener('resize',syncBar);
 
 function moveGroup(i,d){const j=i+d;if(j<0||j>=S.groups.length)return;
   [S.groups[i],S.groups[j]]=[S.groups[j],S.groups[i]];render()}
