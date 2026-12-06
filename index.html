@@ -1,0 +1,314 @@
+---
+layout: null
+title: SORTA
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SORTA – sort and group anything</title>
+<meta name="description" content="A free tool for sorting and grouping lists of items, with export and import for sharing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Pacifico&family=Playfair+Display:wght@900&family=Special+Elite&family=Rubik+Mono+One&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1e1b4b;--bin:#2b2870;--binline:#4a45a8;--ink:#1b1840;--paper:#fffdf5;--muted:#6b678f;--hot:#ff5a5f;--sun:#ffc13b;--mint:#2ec4b6;--violet:#7b61ff;--pink:#ff8fb1}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:#f2f0ff;font-family:Nunito,system-ui,sans-serif;min-height:100vh}
+header{padding:2.2rem 1rem 1rem;text-align:center}
+.logo{display:inline-flex;gap:.5rem;margin:0}
+.logo span{display:grid;place-items:center;width:clamp(3.4rem,13vw,6rem);height:clamp(3.8rem,14vw,6.6rem);font-size:clamp(2.4rem,9vw,4.4rem);border:4px solid var(--ink);border-radius:10px;box-shadow:5px 5px 0 var(--ink);color:var(--ink);line-height:1;transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+.logo span:hover{transform:translateY(-6px) rotate(-4deg)}
+.logo span:nth-child(1){background:var(--hot);font-family:Bungee,sans-serif;transform:rotate(-3deg)}
+.logo span:nth-child(2){background:var(--sun);font-family:'Playfair Display',serif;font-weight:900;transform:rotate(2deg)}
+.logo span:nth-child(3){background:var(--mint);font-family:'Rubik Mono One',sans-serif;transform:rotate(-2deg)}
+.logo span:nth-child(4){background:var(--violet);font-family:'Special Elite',monospace;color:#fff;transform:rotate(3deg)}
+.logo span:nth-child(5){background:var(--pink);font-family:Pacifico,cursive;transform:rotate(-1deg)}
+.intro{max-width:46rem;margin:1.4rem auto 0;line-height:1.55;color:#cfcaf5}
+.bar{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;align-items:center;padding:.8rem 1rem 1rem}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:.45rem .9rem;font-weight:700;box-shadow:3px 3px 0 var(--ink);transition:transform .12s}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.alt{background:var(--mint)}.btn.plain{background:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.count{font-size:.85rem;color:#a9a3e0}
+#board{display:flex;gap:1rem;align-items:flex-start;overflow-x:auto;padding:.5rem 1.2rem 2.5rem}
+.bin{flex:0 0 280px;background:var(--bin);border:3px solid var(--binline);border-radius:14px;display:flex;flex-direction:column;max-height:70vh;transition:border-color .15s,background .15s}
+.bin.over{border-color:var(--sun);background:#38339a}
+.bin.unsorted{border-style:dashed}
+.bin-h{display:flex;align-items:center;gap:.3rem;padding:.6rem .7rem;border-bottom:2px solid var(--binline)}
+.bin-h h2{flex:1;margin:0;font-size:1.05rem;overflow-wrap:anywhere}
+.bin-h .n{font-size:.8rem;color:#a9a3e0}
+.ib{background:none;border:0;color:#cfcaf5;padding:.1rem .3rem;border-radius:5px;font-size:.95rem}
+.ib:hover{background:#ffffff22}.ib:disabled{opacity:.25;cursor:default}
+.list{padding:.6rem;overflow-y:auto;display:flex;flex-direction:column;gap:.55rem;min-height:70px}
+.empty{color:#8f89d0;font-size:.85rem;text-align:center;padding:.8rem}
+.card{position:relative;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:.55rem 1.5rem .55rem .7rem;box-shadow:3px 3px 0 var(--ink);cursor:grab;user-select:none;touch-action:none;transition:transform .25s cubic-bezier(.3,2.2,.5,1),box-shadow .2s}
+.card:hover{transform:translateY(-1px)}
+.card.held{transform:scale(1.05) rotate(-1.5deg);box-shadow:6px 8px 0 var(--ink);cursor:grabbing}
+.card.placeholder{opacity:.3;transform:none}
+.card.plop{animation:plop .45s cubic-bezier(.3,2,.5,1)}
+@keyframes plop{0%{transform:scale(1.15) translateY(-10px)}60%{transform:scale(.95)}100%{transform:none}}
+#trash{position:fixed;right:1.2rem;bottom:1.2rem;z-index:50;width:4.4rem;height:4.4rem;display:grid;place-items:center;font-size:1.8rem;background:var(--paper);border:3px dashed var(--ink);border-radius:50%;box-shadow:3px 3px 0 var(--ink);transition:transform .25s cubic-bezier(.3,2,.5,1),background .15s}
+#trash.armed{background:#ffd9da}
+#trash.over{background:var(--hot);transform:scale(1.25) rotate(-8deg)}
+.ghost{position:fixed;z-index:99;pointer-events:none;margin:0;transform:scale(1.07) rotate(3deg);box-shadow:10px 14px 0 #0006;opacity:.97}
+.card .t{font-weight:700;overflow-wrap:anywhere}
+.card a.t{color:#3b2fd0;text-decoration:underline;text-underline-offset:2px}
+.card p{margin:.25rem 0 0;font-size:.85rem;color:#4d4a73;overflow-wrap:anywhere;white-space:pre-wrap}
+.rank{display:inline-block;margin-right:.35rem;background:var(--ink);color:#fff;font-size:.7rem;border-radius:99px;padding:0 .45rem;vertical-align:1px}
+.edit{position:absolute;top:2px;right:2px;font-size:.62rem;line-height:1;background:none;border:0;opacity:.55;padding:3px;border-radius:4px}
+.edit:hover{opacity:1;background:#0001}
+dialog{border:3px solid var(--ink);border-radius:14px;padding:1.2rem;background:var(--paper);color:var(--ink);width:min(26rem,92vw);box-shadow:8px 8px 0 var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 .8rem}
+label{display:block;font-weight:700;font-size:.9rem;margin-top:.6rem}
+input,textarea{width:100%;font:inherit;padding:.4rem .5rem;border:2px solid var(--ink);border-radius:6px;background:#fff;margin-top:.2rem}
+textarea{min-height:4.5rem;resize:vertical}
+.row{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+.row .del{margin-right:auto;background:var(--hot);color:#fff}
+.err{color:#c0262d;font-size:.85rem;min-height:1em;margin-top:.4rem}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="logo" aria-label="SORTA"><span>S</span><span>O</span><span>R</span><span>T</span><span>A</span></h1>
+  <p class="intro">SORTA is a free tool for turning a pile of items into organized groups. Add cards, drag them into bins, and sort them by rank. Use Export to save your board as a file and Import to open a board someone shared with you. Use it for thoughts, tasks, or anything you want to see laid out.</p>
+</header>
+
+<div class="bar">
+  <button class="btn" id="addCard">New card</button>
+  <button class="btn alt" id="addGroup">New group</button>
+  <button class="btn plain" id="export">Export</button>
+  <button class="btn plain" id="import">Import</button>
+  <input type="file" id="file" accept="application/json,.json" hidden>
+  <span class="count" id="count"></span>
+</div>
+
+<div id="trash" role="img" aria-label="Trash: drag a card here to delete it" title="Drag a card here to delete it">🗑️</div>
+
+<main id="board" aria-label="Board"></main>
+
+<dialog id="cardDlg">
+  <form id="cardForm" method="dialog">
+    <h3 id="cardTitle">New card</h3>
+    <label>Title <input name="title" required maxlength="200"></label>
+    <label>Explanation <textarea name="explanation" maxlength="2000"></textarea></label>
+    <label>Rank <input name="rank" type="number" step="any" placeholder="Optional. Lower numbers come first"></label>
+    <label>Hyperlink <input name="link" placeholder="Optional, e.g. https://example.com"></label>
+    <div class="err" id="cardErr"></div>
+    <div class="row">
+      <button type="button" class="btn del" id="delCard" hidden>Delete</button>
+      <button type="button" class="btn plain" data-close>Cancel</button>
+      <button class="btn" type="submit">Save card</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="groupDlg">
+  <form id="groupForm" method="dialog">
+    <h3 id="groupHead">New group</h3>
+    <label>Group title <input name="title" required maxlength="60"></label>
+    <div class="row">
+      <button type="button" class="btn plain" data-close>Cancel</button>
+      <button class="btn" type="submit">Save group</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+const MAX_CARDS=2000, MAX_GROUPS=10, KEY='sorta-board-v1';
+let S={groups:[],cards:[]};
+const $=s=>document.querySelector(s), board=$('#board');
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'id'+Math.random().toString(36).slice(2)+Date.now().toString(36));
+
+function h(tag,props,...kids){const e=document.createElement(tag);
+  for(const k in props||{}){if(k==='class')e.className=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else e.setAttribute(k,props[k]);}
+  kids.forEach(k=>{if(k!=null)e.append(k)});return e;}
+
+function cleanLink(v){v=String(v||'').trim();if(!v)return '';
+  if(!/^https?:\/\//i.test(v))v='https://'+v;
+  try{const u=new URL(v);return /^https?:$/.test(u.protocol)?u.href:''}catch(e){return ''}}
+const cleanRank=v=>{if(v===''||v==null)return null;const n=Number(v);return Number.isFinite(n)?n:null};
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=sanitize(d)}catch(e){}}
+
+function sanitize(d){
+  if(!d||typeof d!=='object'||!Array.isArray(d.cards))throw new Error('This file is not a SORTA export.');
+  const groups=[],ids=new Set();
+  (Array.isArray(d.groups)?d.groups:[]).slice(0,MAX_GROUPS).forEach(g=>{
+    const id=String((g&&g.id)||uid());if(ids.has(id)||id==='unsorted')return;ids.add(id);
+    groups.push({id,title:String((g&&g.title)||'Group').slice(0,60)})});
+  const cards=[];
+  d.cards.slice(0,MAX_CARDS).forEach(c=>{
+    if(!c||typeof c.title!=='string'||!c.title.trim())return;
+    cards.push({id:String(c.id||uid()),title:c.title.slice(0,200),explanation:String(c.explanation||'').slice(0,2000),
+      rank:cleanRank(c.rank),link:cleanLink(c.link),bin:ids.has(c.bin)?c.bin:'unsorted'})});
+  return {groups,cards};
+}
+
+function inBin(id){
+  const l=S.cards.filter(c=>c.bin===id);
+  return l.map((c,i)=>[c,i]).sort((a,b)=>{
+    const x=a[0].rank,y=b[0].rank;
+    if(x!==null&&y!==null&&x!==y)return x-y;
+    if(x!==null&&y===null)return -1;
+    if(x===null&&y!==null)return 1;
+    return a[1]-b[1]}).map(p=>p[0]);
+}
+
+function cardEl(c){
+  const title=c.link?h('a',{class:'t',href:c.link,target:'_blank',rel:'noopener noreferrer'},c.title):h('span',{class:'t'},c.title);
+  const el=h('div',{class:'card','data-id':c.id},
+    c.rank!==null?h('span',{class:'rank'},String(c.rank)):null, title,
+    c.explanation?h('p',null,c.explanation):null,
+    h('button',{class:'edit',type:'button','aria-label':'Edit card: '+c.title,title:'Edit',onclick:()=>openCard(c.id)},'✏️'));
+  return el;
+}
+
+function binEl(g,i,isU){
+  const cards=inBin(g.id), last=S.groups.length-1;
+  const head=h('div',{class:'bin-h'},h('h2',null,g.title),h('span',{class:'n'},String(cards.length)));
+  if(!isU){
+    head.append(
+      h('button',{class:'ib',title:'Move left','aria-label':'Move group left',disabled:i===0?'':null,onclick:()=>moveGroup(i,-1)},'◀'),
+      h('button',{class:'ib',title:'Move right','aria-label':'Move group right',disabled:i===last?'':null,onclick:()=>moveGroup(i,1)},'▶'),
+      h('button',{class:'ib',title:'Rename group','aria-label':'Rename group',onclick:()=>openGroup(g.id)},'✏️'),
+      h('button',{class:'ib',title:'Delete group','aria-label':'Delete group',onclick:()=>delGroup(g.id)},'✕'));
+    head.querySelectorAll('button').forEach(b=>{if(b.getAttribute('disabled')===null)b.removeAttribute('disabled')});
+  }
+  const list=h('div',{class:'list'});
+  if(cards.length)cards.forEach(c=>list.append(cardEl(c)));
+  else list.append(h('div',{class:'empty'},isU?'New cards land here.':'Drop cards here.'));
+  return h('section',{class:'bin'+(isU?' unsorted':''),'data-bin':g.id},head,list);
+}
+
+function render(plopId){
+  const sx=board.scrollLeft;board.textContent='';
+  board.append(binEl({id:'unsorted',title:'Unsorted'},-1,true));
+  S.groups.forEach((g,i)=>board.append(binEl(g,i,false)));
+  board.scrollLeft=sx;
+  $('#count').textContent=S.cards.length+' / '+MAX_CARDS+' cards · '+S.groups.length+' / '+MAX_GROUPS+' groups';
+  $('#addCard').disabled=S.cards.length>=MAX_CARDS;
+  $('#addGroup').disabled=S.groups.length>=MAX_GROUPS;
+  if(plopId){const el=board.querySelector('.card[data-id="'+CSS.escape(plopId)+'"]');if(el)el.classList.add('plop')}
+  save();
+}
+
+function moveGroup(i,d){const j=i+d;if(j<0||j>=S.groups.length)return;
+  [S.groups[i],S.groups[j]]=[S.groups[j],S.groups[i]];render()}
+function delGroup(id){const g=S.groups.find(x=>x.id===id);
+  const n=S.cards.filter(c=>c.bin===id).length;
+  if(!confirm('Delete group "'+g.title+'"?'+(n?' Its '+n+' card(s) will move back to Unsorted.':'')))return;
+  S.cards.forEach(c=>{if(c.bin===id)c.bin='unsorted'});
+  S.groups=S.groups.filter(x=>x.id!==id);render()}
+
+/* ---- dialogs ---- */
+let editCard=null, editGroup=null;
+const cardDlg=$('#cardDlg'), cardForm=$('#cardForm'), groupDlg=$('#groupDlg'), groupForm=$('#groupForm');
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+
+function openCard(id){
+  editCard=id||null;const c=id&&S.cards.find(x=>x.id===id);
+  $('#cardTitle').textContent=c?'Edit card':'New card';
+  cardForm.title.value=c?c.title:'';cardForm.explanation.value=c?c.explanation:'';
+  cardForm.rank.value=c&&c.rank!==null?c.rank:'';cardForm.link.value=c?c.link:'';
+  $('#delCard').hidden=!c;$('#cardErr').textContent='';cardDlg.showModal();cardForm.title.focus();
+}
+cardForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  const title=cardForm.title.value.trim();if(!title)return;
+  const raw=cardForm.link.value.trim(), link=cleanLink(raw);
+  if(raw&&!link){$('#cardErr').textContent='That hyperlink does not look like a valid web address.';return}
+  const data={title,explanation:cardForm.explanation.value.trim(),rank:cleanRank(cardForm.rank.value),link};
+  if(editCard){Object.assign(S.cards.find(c=>c.id===editCard),data);render()}
+  else{if(S.cards.length>=MAX_CARDS)return;const c={id:uid(),bin:'unsorted',...data};S.cards.push(c);render(c.id)}
+  cardDlg.close();
+});
+$('#delCard').addEventListener('click',()=>{
+  if(!confirm('Delete this card?'))return;
+  S.cards=S.cards.filter(c=>c.id!==editCard);cardDlg.close();render()});
+
+function openGroup(id){
+  editGroup=id||null;const g=id&&S.groups.find(x=>x.id===id);
+  $('#groupHead').textContent=g?'Rename group':'New group';
+  groupForm.title.value=g?g.title:'';groupDlg.showModal();groupForm.title.focus();
+}
+groupForm.addEventListener('submit',e=>{
+  e.preventDefault();const t=groupForm.title.value.trim();if(!t)return;
+  if(editGroup)S.groups.find(g=>g.id===editGroup).title=t;
+  else{if(S.groups.length>=MAX_GROUPS)return;S.groups.push({id:uid(),title:t})}
+  groupDlg.close();render();
+});
+$('#addCard').addEventListener('click',()=>openCard());
+$('#addGroup').addEventListener('click',()=>openGroup());
+
+/* ---- export / import ---- */
+$('#export').addEventListener('click',()=>{
+  const out={app:'SORTA',version:1,groups:S.groups,cards:S.cards};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+  const a=h('a',{href:url,download:'sorta-board.json'});document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('#import').addEventListener('click',()=>$('#file').click());
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const next=sanitize(JSON.parse(await f.text()));
+    if((S.cards.length||S.groups.length)&&!confirm('Importing replaces your current board. Continue?'))return;
+    S=next;render();
+  }catch(err){alert(err.message&&err.message.startsWith('This file')?err.message:'That file could not be read as a SORTA export.')}
+});
+
+/* ---- drag and drop ---- */
+let drag=null, justDragged=false;
+board.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.card');
+  if(!el||e.target.closest('.edit')||(e.button!==undefined&&e.button>0))return;
+  el.classList.add('held');
+  drag={el,id:el.dataset.id,x:e.clientX,y:e.clientY,on:false,ghost:null,ox:0,oy:0,over:null};
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.on){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+    const r=drag.el.getBoundingClientRect();
+    drag.ox=drag.x-r.left;drag.oy=drag.y-r.top;
+    const g=drag.el.cloneNode(true);g.classList.remove('held','plop');g.classList.add('ghost');
+    g.style.width=r.width+'px';document.body.append(g);drag.ghost=g;
+    drag.el.classList.remove('held');drag.el.classList.add('placeholder');drag.on=true;$('#trash').classList.add('armed');
+  }
+  drag.ghost.style.left=(e.clientX-drag.ox)+'px';drag.ghost.style.top=(e.clientY-drag.oy)+'px';
+  const bin=document.elementFromPoint(e.clientX,e.clientY);const b=bin&&(bin.closest('#trash')||bin.closest('.bin'));
+  if(drag.over!==b){if(drag.over)drag.over.classList.remove('over');if(b)b.classList.add('over');drag.over=b}
+  if(e.clientX<70)board.scrollLeft-=16;else if(e.clientX>window.innerWidth-70)board.scrollLeft+=16;
+});
+function endDrag(e,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  d.el.classList.remove('held');
+  $('#trash').classList.remove('armed');
+  if(!d.on)return;
+  d.ghost.remove();if(d.over)d.over.classList.remove('over');
+  justDragged=true;setTimeout(()=>justDragged=false,0);
+  if(cancel||!d.over){d.el.classList.remove('placeholder');return}
+  if(d.over.id==='trash'){S.cards=S.cards.filter(x=>x.id!==d.id);render();return}
+  const c=S.cards.find(x=>x.id===d.id);
+  S.cards=S.cards.filter(x=>x!==c);c.bin=d.over.dataset.bin;S.cards.push(c);
+  render(c.id);
+}
+window.addEventListener('pointerup',e=>endDrag(e,false));
+window.addEventListener('pointercancel',e=>endDrag(e,true));
+board.addEventListener('click',e=>{if(justDragged){e.preventDefault();e.stopPropagation()}},true);
+board.addEventListener('dragstart',e=>e.preventDefault());
+
+load();render();
+})();
+</script>
+</body>
+</html>
