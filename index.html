@@ -17,27 +17,31 @@ title: SORTA
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:#f2f0ff;font-family:Nunito,system-ui,sans-serif;min-height:100vh}
-header{padding:2.2rem 1rem 1rem;text-align:center}
-.logo{display:inline-flex;gap:.5rem;margin:0}
-.logo span{display:grid;place-items:center;width:clamp(3.4rem,13vw,6rem);height:clamp(3.8rem,14vw,6.6rem);font-size:clamp(2.4rem,9vw,4.4rem);border:4px solid var(--ink);border-radius:10px;box-shadow:5px 5px 0 var(--ink);color:var(--ink);line-height:1;transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.4rem;padding:1rem 1.2rem .3rem;text-align:left}
+.logo{display:inline-flex;flex:none;gap:.35rem;margin:0}
+.logo span{display:grid;place-items:center;width:2.6rem;height:2.9rem;font-size:1.7rem;border:3px solid var(--ink);border-radius:8px;box-shadow:3px 3px 0 var(--ink);color:var(--ink);line-height:1;transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
 .logo span:hover{transform:translateY(-6px) rotate(-4deg)}
 .logo span:nth-child(1){background:var(--hot);font-family:Bungee,sans-serif;transform:rotate(-3deg)}
 .logo span:nth-child(2){background:var(--sun);font-family:'Playfair Display',serif;font-weight:900;transform:rotate(2deg)}
 .logo span:nth-child(3){background:var(--mint);font-family:'Rubik Mono One',sans-serif;transform:rotate(-2deg)}
 .logo span:nth-child(4){background:var(--violet);font-family:'Special Elite',monospace;color:#fff;transform:rotate(3deg)}
 .logo span:nth-child(5){background:var(--pink);font-family:Pacifico,cursive;transform:rotate(-1deg)}
-.intro{max-width:46rem;margin:1.4rem auto 0;line-height:1.55;color:#cfcaf5}
-.bar{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;align-items:center;padding:.8rem 1rem 1rem}
+.intro{flex:1 1 22rem;max-width:46rem;margin:0;font-size:.85rem;line-height:1.45;color:#cfcaf5}
+.bar{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-start;align-items:center;padding:.5rem 1.2rem .8rem}
 button{font:inherit;cursor:pointer}
 .btn{background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:8px;padding:.45rem .9rem;font-weight:700;box-shadow:3px 3px 0 var(--ink);transition:transform .12s}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .btn.alt{background:var(--mint)}.btn.plain{background:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .count{font-size:.85rem;color:#a9a3e0}
-#board{display:flex;gap:1rem;align-items:flex-start;overflow-x:auto;padding:.5rem 1.2rem 2.5rem}
+#board{padding:.3rem 1.2rem 2.5rem}
+#groups{display:flex;gap:1rem;align-items:flex-start;overflow-x:auto;padding:.3rem .2rem 1rem}
 .bin{flex:0 0 280px;background:var(--bin);border:3px solid var(--binline);border-radius:14px;display:flex;flex-direction:column;max-height:70vh;transition:border-color .15s,background .15s}
 .bin.over{border-color:var(--sun);background:#38339a}
-.bin.unsorted{border-style:dashed}
+.bin.unsorted{border-style:dashed;width:100%;max-height:38vh;margin-bottom:1rem}
+.unsorted .list{flex-direction:row;flex-wrap:wrap;align-content:flex-start}
+.unsorted .card{width:240px}
+.unsorted .empty{width:100%}
 .bin-h{display:flex;align-items:center;gap:.3rem;padding:.6rem .7rem;border-bottom:2px solid var(--binline)}
 .bin-h h2{flex:1;margin:0;font-size:1.05rem;overflow-wrap:anywhere}
 .bin-h .n{font-size:.8rem;color:#a9a3e0}
@@ -155,6 +159,7 @@ function sanitize(d){
 
 function inBin(id){
   const l=S.cards.filter(c=>c.bin===id);
+  if(id==='unsorted')return l;
   return l.map((c,i)=>[c,i]).sort((a,b)=>{
     const x=a[0].rank,y=b[0].rank;
     if(x!==null&&y!==null&&x!==y)return x-y;
@@ -190,10 +195,11 @@ function binEl(g,i,isU){
 }
 
 function render(plopId){
-  const sx=board.scrollLeft;board.textContent='';
+  const old=$('#groups'),sx=old?old.scrollLeft:0;board.textContent='';
   board.append(binEl({id:'unsorted',title:'Unsorted'},-1,true));
-  S.groups.forEach((g,i)=>board.append(binEl(g,i,false)));
-  board.scrollLeft=sx;
+  const gr=h('div',{id:'groups'});board.append(gr);
+  S.groups.forEach((g,i)=>gr.append(binEl(g,i,false)));
+  gr.scrollLeft=sx;
   $('#count').textContent=S.cards.length+' / '+MAX_CARDS+' cards · '+S.groups.length+' / '+MAX_GROUPS+' groups';
   $('#addCard').disabled=S.cards.length>=MAX_CARDS;
   $('#addGroup').disabled=S.groups.length>=MAX_GROUPS;
@@ -287,7 +293,7 @@ window.addEventListener('pointermove',e=>{
   drag.ghost.style.left=(e.clientX-drag.ox)+'px';drag.ghost.style.top=(e.clientY-drag.oy)+'px';
   const bin=document.elementFromPoint(e.clientX,e.clientY);const b=bin&&(bin.closest('#trash')||bin.closest('.bin'));
   if(drag.over!==b){if(drag.over)drag.over.classList.remove('over');if(b)b.classList.add('over');drag.over=b}
-  if(e.clientX<70)board.scrollLeft-=16;else if(e.clientX>window.innerWidth-70)board.scrollLeft+=16;
+  const gr=$('#groups');if(e.clientX<70)gr.scrollLeft-=16;else if(e.clientX>window.innerWidth-70)gr.scrollLeft+=16;
 });
 function endDrag(e,cancel){
   if(!drag)return;const d=drag;drag=null;
