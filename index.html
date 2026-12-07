@@ -226,8 +226,10 @@ function render(plopId){
   const gs=h('div',{id:'gscroll'},h('div')),gr=h('div',{id:'groups'});board.append(gs,gr);
   S.groups.forEach((g,i)=>gr.append(binEl(g,i,false)));
   gr.scrollLeft=sx;syncBar();
-  gs.addEventListener('scroll',()=>{if(gr.scrollLeft!==gs.scrollLeft)gr.scrollLeft=gs.scrollLeft});
-  gr.addEventListener('scroll',()=>{if(gs.scrollLeft!==gr.scrollLeft)gs.scrollLeft=gr.scrollLeft});
+  /* whichever bar the person is moving leads; the other only follows and its echo is ignored */
+  const lead=el=>{driver=el;clearTimeout(driverTimer);driverTimer=setTimeout(()=>{driver=null},150)};
+  gs.addEventListener('scroll',()=>{if(driver===gr)return;lead(gs);gr.scrollLeft=gs.scrollLeft});
+  gr.addEventListener('scroll',()=>{if(driver===gs)return;lead(gr);gs.scrollLeft=gr.scrollLeft});
   $('#count').textContent=S.cards.length+' / '+MAX_CARDS+' cards · '+S.groups.length+' / '+MAX_GROUPS+' groups';
   $('#addCard').disabled=S.cards.length>=MAX_CARDS;
   $('#addGroup').disabled=S.groups.length>=MAX_GROUPS;
@@ -247,6 +249,7 @@ function pop(host,css,msg,label,onYes){
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop'))document.querySelectorAll('.pop').forEach(p=>p.remove())},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const p=document.querySelector('.pop');if(p){p.remove();e.stopPropagation()}}},true);
 
+let driver=null,driverTimer=0;
 function syncBar(){const gr=$('#groups'),gs=$('#gscroll');if(!gr||!gs)return;
   gs.firstChild.style.width=gr.scrollWidth+'px';
   gs.classList.toggle('off',gr.scrollWidth<=gr.clientWidth+1);gs.scrollLeft=gr.scrollLeft}
