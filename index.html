@@ -82,8 +82,10 @@ body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:non
 .card a.t{color:#4db3ee;text-decoration:underline;text-underline-offset:3px}
 .card p{margin:.3rem 0 0;font-size:.8rem;color:#9a9a9a;overflow-wrap:anywhere;white-space:pre-wrap}
 .rank{display:inline-block;margin-right:.4rem;background:#333;color:var(--gold);font-size:.68rem;font-weight:800;font-style:normal;border-radius:2px;padding:0 .4rem;vertical-align:1px}
-.edit{position:absolute;top:2px;right:2px;font-size:.62rem;line-height:1;background:none;border:0;opacity:.5;padding:3px;border-radius:2px}
-.edit:hover{opacity:1;background:#ffffff18}
+.pi{display:block}.pi svg{width:11px;height:11px;display:block}
+.ib .pi svg{width:13px;height:13px}
+.edit{position:absolute;top:3px;right:3px;line-height:1;background:none;border:0;color:#666;padding:4px;border-radius:2px}
+.edit:hover{color:#ddd;background:#ffffff18}
 #trash{position:fixed;right:1.2rem;bottom:1.2rem;z-index:50;width:4.4rem;height:4.4rem;display:grid;place-items:center;font-size:1.8rem;background:#1a1a1a;border:2px dashed #555;border-radius:50%;transition:transform .25s cubic-bezier(.3,2,.5,1),background .15s,border-color .15s}
 #trash.armed{border-color:var(--red)}
 #trash.over{background:var(--red);border-color:var(--red);transform:scale(1.25) rotate(-8deg)}
@@ -197,12 +199,14 @@ function inBin(id){
     return a[1]-b[1]}).map(p=>p[0]);
 }
 
+const pencil=()=>{const e=h('span',{class:'pi'});
+  e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';return e};
 function cardEl(c){
   const title=c.link?h('a',{class:'t',href:c.link,target:'_blank',rel:'noopener noreferrer'},c.title):h('span',{class:'t'},c.title);
   const el=h('div',{class:'card','data-id':c.id},
     c.rank!==null?h('span',{class:'rank'},String(c.rank)):null, title,
     c.explanation?h('p',null,c.explanation):null,
-    h('button',{class:'edit',type:'button','aria-label':'Edit card: '+c.title,title:'Edit',onclick:()=>openCard(c.id)},'✏️'));
+    h('button',{class:'edit',type:'button','aria-label':'Edit card: '+c.title,title:'Edit',onclick:()=>openCard(c.id)},pencil()));
   return el;
 }
 
@@ -213,7 +217,7 @@ function binEl(g,i,isU){
     head.append(
       h('button',{class:'ib',title:'Move left','aria-label':'Move group left',disabled:i===0?'':null,onclick:()=>moveGroup(i,-1)},'◀'),
       h('button',{class:'ib',title:'Move right','aria-label':'Move group right',disabled:i===last?'':null,onclick:()=>moveGroup(i,1)},'▶'),
-      h('button',{class:'ib',title:'Rename group','aria-label':'Rename group',onclick:()=>openGroup(g.id)},'✏️'),
+      h('button',{class:'ib',title:'Rename group','aria-label':'Rename group',onclick:()=>openGroup(g.id)},pencil()),
       h('button',{class:'ib',title:'Delete group','aria-label':'Delete group',onclick:()=>delGroup(g.id)},'✕'));
     head.querySelectorAll('button').forEach(b=>{if(b.getAttribute('disabled')===null)b.removeAttribute('disabled')});
   }
